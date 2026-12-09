@@ -6,8 +6,7 @@ You fill in a form (appliance type, accounts, MFA, network, NTP, domain, users a
 
 ![Screenshot](screenshot.png)
 
-**Online version:** https://claude.ai/artifact/M6hHK7f8x4uSjZYRpBHmAZ
-**Offline:** download [`index.html`](index.html) and open it in any modern browser. It needs no installation, no server and no Internet connection.
+Download [`index.html`](index.html) and open it in any modern browser. It needs no installation, no server and no Internet connection.
 
 > Everything runs in your browser. No data is sent anywhere.
 
