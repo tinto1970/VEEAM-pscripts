@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veeam Appliance v13 Unattended Answer File Generator</title>
+<meta name="claude:search" content="Web generator of answer files for the unattended installation of Veeam v13 appliances (Software Appliance, Enterprise Manager, Infrastructure Appliance and Hardened Repository). You fill in a form with accounts, MFA, network, NTP, domain and users and get user-data, meta-data, network-config, the autoinstall JSON file and a CIDATA seed.iso. Similar to a cloud-init NoCloud seed generator.">
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --fg:#1d2329; --muted:#5f6b76; --line:#d9dee3;
+  --accent:#0a8f3c; --accent-weak:#e3f4ea; --err:#c62828; --err-weak:#fdecea;
+  --warn:#9a6700; --warn-weak:#fff6dd; --code:#0f1720; --code-fg:#d7e0e8;
+  --radius:8px; --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){ --bg:#12161a; --card:#1b2127; --fg:#e4e9ee; --muted:#9aa6b1; --line:#2d353d;
+    --accent:#3ccf6e; --accent-weak:#16301f; --err:#ff6b6b; --err-weak:#3a1c1c;
+    --warn:#f0c24b; --warn-weak:#352b10; --code:#0b0f13; }
+}
+:root[data-theme=dark]{ --bg:#12161a; --card:#1b2127; --fg:#e4e9ee; --muted:#9aa6b1; --line:#2d353d; --accent:#3ccf6e; --accent-weak:#16301f; --err:#ff6b6b; --err-weak:#3a1c1c; --warn:#f0c24b; --warn-weak:#352b10; --code:#0b0f13; }
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+main{display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,1fr);gap:20px;padding:20px 24px;max-width:1700px;margin:0 auto}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 7px}
+.card h3{font-size:13.5px;margin:14px 0 8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px;margin-bottom:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+label.f > span{display:flex;gap:6px;align-items:center}
+input[type=text],input[type=password],input[type=number],select,textarea{
+  font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{font-family:var(--mono);font-size:12.5px;min-height:56px;resize:vertical}
+input.mono{font-family:var(--mono);font-size:12.5px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+label.chk{display:flex;gap:7px;align-items:center;font-size:13px;cursor:pointer;user-select:none}
+.chks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.inline{display:flex;gap:6px;align-items:stretch}
+.inline > input{flex:1}
+button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--err)}
+button.small{padding:3px 8px;font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg label{padding:6px 12px;cursor:pointer;font-size:13px;border-right:1px solid var(--line)}
+.seg label:last-child{border-right:0}
+.seg input{display:none}
+.seg label:has(input:checked){background:var(--accent-weak);color:var(--accent);font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+.sub-card{border:1px dashed var(--line);border-radius:6px;padding:10px 12px;margin:10px 0}
+.sub-card .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600}
+.sub-card .hd .spacer{flex:1}
+.pwmeter{font-size:11.5px;margin-top:2px}
+.pwmeter.ok{color:var(--accent)} .pwmeter.bad{color:var(--err)}
+.qrbox:not(:empty){display:flex;gap:12px;align-items:flex-start;margin-top:8px;flex-wrap:wrap}
+.qr{width:168px;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.qr svg{display:block;width:100%;height:auto}
+.qrinfo{flex:1;min-width:200px}
+.otp{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;margin-top:3px}
+.out{position:sticky;top:12px;align-self:start}
+.issues{list-style:none;margin:0;padding:0}
+.issues li{padding:6px 10px;border-radius:6px;margin-bottom:5px;font-size:12.5px}
+.issues li.err{background:var(--err-weak);color:var(--err)}
+.issues li.warn{background:var(--warn-weak);color:var(--warn)}
+.issues li.ok{background:var(--accent-weak);color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:0}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:0;font-family:var(--mono);font-size:12px}
+.tabs button.on{background:var(--code);color:var(--code-fg);border-color:var(--code)}
+pre.code{margin:0;background:var(--code);color:var(--code-fg);font:12px/1.5 var(--mono);padding:12px 14px;border-radius:0 6px 6px 6px;max-height:60vh;overflow:auto;white-space:pre}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.toolbar .spacer{flex:1}
+.muted{color:var(--muted)}
+code{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+details summary{cursor:pointer;font-weight:600;font-size:13px}
+details .steps{font-size:12.5px}
+details .steps li{margin-bottom:4px}
+.hidden{display:none!important}
+dialog{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--fg);max-width:460px;padding:16px 18px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--code);color:var(--code-fg);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.show{opacity:1}.toast.err{background:var(--err)}
+.disclaimer{font-size:11.5px;color:var(--muted);text-align:center;padding:10px 24px 24px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Veeam Appliance v13 – Unattended Answer File Generator</h1>
+    <div class="sub">Creates <code>veeam-*-autoinstall.json</code>, <code>user-data</code>, <code>meta-data</code>, <code>network-config</code> and the <code>seed.iso</code> (CIDATA label). Everything runs in the browser: no data leaves this page.</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnExport">Export profile</button>
+  <button id="btnImport">Import profile</button>
+  <button id="btnReset" class="danger">Reset</button>
+  <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+</header>
+
+<main>
+  <section id="form"></section>
+  <section class="out">
+    <div class="card">
+      <h2>Validation</h2>
+      <ul class="issues" id="issues"></ul>
+    </div>
+    <div class="card">
+      <h2>Generated files</h2>
+      <div class="toolbar">
+        <button class="primary" id="btnIso">Download seed.iso</button>
+        <button id="btnZip">Download all (.zip)</button>
+        <span class="spacer"></span>
+        <button id="btnCopy" class="small">Copy</button>
+        <button id="btnDlOne" class="small">Download file</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <pre class="code" id="code"></pre>
+      <div class="hint" id="fileHint"></div>
+    </div>
+    <div class="card">
+      <details id="howto" open>
+        <summary>How to use the files</summary>
+        <div class="steps" id="steps"></div>
+      </details>
+    </div>
+  </section>
+</main>
+<dialog id="dlg"><p id="dlgMsg"></p><div class="toolbar" style="justify-content:flex-end"><button id="dlgNo" type="button">Cancel</button><button id="dlgOk" type="button" class="primary">OK</button></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<div class="disclaimer">Unofficial tool, based on Veeam Help Center v13: “Installing Veeam Software Appliance / Infrastructure Appliance in Unattended Mode” and “Answer File Parameters”. Always check the files before using them in production. The answer file contains credentials: delete the ISO/USB/guestinfo after the installation.</div>
+
+<script>
+/* qrcode-generator 1.4.4 – (c) 2009 Kazuhiko Arase – MIT License – https://github.com/kazuhikoarase/qrcode-generator */
+var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(l=4*u+17),e(0,0),e(l-7,0),e(0,l-7),i(),o(),v(t,r),7<=u&&h(t),null==n&&(n=w(u,f,c)),d(n,r)}var u=t,f=y[r],g=null,l=0,n=null,c=[],s={},e=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||l<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||l<=r+n||(g[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},o=function(){for(var t=8;t<l-8;t+=1)null==g[t][6]&&(g[t][6]=t%2==0);for(var r=8;r<l-8;r+=1)null==g[6][r]&&(g[6][r]=r%2==0)},i=function(){for(var t=B.getPatternPosition(u),r=0;r<t.length;r+=1)for(var e=0;e<t.length;e+=1){var n=t[r],o=t[e];if(null==g[n][o])for(var i=-2;i<=2;i+=1)for(var a=-2;a<=2;a+=1)g[n+i][o+a]=-2==i||2==i||-2==a||2==a||0==i&&0==a}},h=function(t){for(var r=B.getBCHTypeNumber(u),e=0;e<18;e+=1){var n=!t&&1==(r>>e&1);g[Math.floor(e/3)][e%3+l-8-3]=n}for(e=0;e<18;e+=1){n=!t&&1==(r>>e&1);g[e%3+l-8-3][Math.floor(e/3)]=n}},v=function(t,r){for(var e=f<<3|r,n=B.getBCHTypeInfo(e),o=0;o<15;o+=1){var i=!t&&1==(n>>o&1);o<6?g[o][8]=i:o<8?g[o+1][8]=i:g[l-15+o][8]=i}for(o=0;o<15;o+=1){i=!t&&1==(n>>o&1);o<8?g[8][l-o-1]=i:o<9?g[8][15-o-1+1]=i:g[8][15-o-1]=i}g[l-8][8]=!t},d=function(t,r){for(var e=-1,n=l-1,o=7,i=0,a=B.getMaskFunction(r),u=l-1;0<u;u-=2)for(6==u&&(u-=1);;){for(var f=0;f<2;f+=1)if(null==g[n][u-f]){var c=!1;i<t.length&&(c=1==(t[i]>>>o&1)),a(n,u-f)&&(c=!c),g[n][u-f]=c,-1==(o-=1)&&(i+=1,o=7)}if((n+=e)<0||l<=n){n-=e,e=-e;break}}},w=function(t,r,e){for(var n=b.getRSBlocks(t,r),o=M(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=C(i[u],l.getLength()-1).mod(l);a[u]=new Array(l.getLength()-1);for(g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=0<=s?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};s.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=x(t);break;case"Alphanumeric":e=m(t);break;case"Byte":e=L(t);break;case"Kanji":e=D(t);break;default:throw"mode:"+r}c.push(e),n=null},s.isDark=function(t,r){if(t<0||l<=t||r<0||l<=r)throw t+","+r;return g[t][r]},s.getModuleCount=function(){return l},s.make=function(){if(u<1){for(var t=1;t<40;t++){for(var r=b.getRSBlocks(t,f),e=M(),n=0;n<c.length;n++){var o=c[n];e.put(o.getMode(),4),e.put(o.getLength(),B.getLengthInBits(o.getMode(),t)),o.write(e)}var i=0;for(n=0;n<r.length;n++)i+=r[n].dataCount;if(e.getLengthInBits()<=8*i)break}u=t}a(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){a(!0,e);var n=B.getLostPoint(s);(0==e||n<t)&&(t=n,r=e)}return r}())},s.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<s.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<s.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=s.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},s.createSvgTag=function(t,r,e,n){var o={};"object"==typeof t&&(t=(o=t).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,f,c=s.getModuleCount()*t+2*r,g="";for(f="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",g+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',g+=o.scalable?"":' width="'+c+'px" height="'+c+'px"',g+=' viewBox="0 0 '+c+" "+c+'" ',g+=' preserveAspectRatio="xMinYMin meet"',g+=n.text||e.text?' role="img" aria-labelledby="'+p([n.id,e.id].join(" ").trim())+'"':"",g+=">",g+=n.text?'<title id="'+p(n.id)+'">'+p(n.text)+"</title>":"",g+=e.text?'<description id="'+p(e.id)+'">'+p(e.text)+"</description>":"",g+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',g+='<path d="',a=0;a<s.getModuleCount();a+=1)for(u=a*t+r,i=0;i<s.getModuleCount();i+=1)s.isDark(a,i)&&(g+="M"+(i*t+r)+","+u+f);return g+='" stroke="transparent" fill="black"/>',g+="</svg>"},s.createDataURL=function(o,t){o=o||2,t=void 0===t?4*o:t;var r=s.getModuleCount()*o+2*t,i=t,a=r-t;return I(r,r,function(t,r){if(i<=t&&t<a&&i<=r&&r<a){var e=Math.floor((t-i)/o),n=Math.floor((r-i)/o);return s.isDark(n,e)?0:1}return 1})},s.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=s.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=s.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=p(e),o+='"'),o+="/>"};var p=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return s.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*s.getModuleCount()+2*t,u=t,f=a-t,c={"██":"█","█ ":"▀"," █":"▄","  ":" "},g={"██":"▀","█ ":"▀"," █":" ","  ":" "},l="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<f&&u<=r&&r<f&&s.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<f&&u<=r+1&&r+1<f&&s.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",l+=t<1&&f<=r+1?g[i]:c[i];l+="\n"}return a%2&&0<t?l.substring(0,l.length-a-1)+Array(1+a).join("▀"):l.substring(0,l.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=s.getModuleCount()*t+2*r,u=r,f=a-r,c=Array(t+1).join("██"),g=Array(t+1).join("  "),l="",h="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),h="",n=0;n<a;n+=1)i=1,u<=n&&n<f&&u<=e&&e<f&&s.isDark(o,Math.floor((n-u)/t))&&(i=0),h+=i?c:g;for(o=0;o<t;o+=1)l+=h+"\n"}return l.substring(0,l.length-1)},s.renderTo2dContext=function(t,r){r=r||2;for(var e=s.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=s.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},s}i.stringToBytes=(i.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,i.createStringToBytes=function(u,f){var i=function(){function t(){var t=r.read();if(-1==t)throw"eof";return t}for(var r=S(u),e=0,n={};;){var o=r.read();if(-1==o)break;var i=t(),a=t()<<8|t();n[String.fromCharCode(o<<8|i)]=a,e+=1}if(e!=f)throw e+" != "+f;return n}(),a="?".charCodeAt(0);return function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);if(n<128)r.push(n);else{var o=i[t.charAt(e)];"number"==typeof o?(255&o)==o?r.push(o):(r.push(o>>>8),r.push(255&o)):r.push(a)}}return r}};var r,t,a=1,u=2,o=4,f=8,y={L:1,M:0,Q:3,H:2},e=0,n=1,c=2,g=3,l=4,h=5,s=6,v=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],(t={}).getBCHTypeInfo=function(t){for(var r=t<<10;0<=d(r)-d(1335);)r^=1335<<d(r)-d(1335);return 21522^(t<<10|r)},t.getBCHTypeNumber=function(t){for(var r=t<<12;0<=d(r)-d(7973);)r^=7973<<d(r)-d(7973);return t<<12|r},t.getPatternPosition=function(t){return r[t-1]},t.getMaskFunction=function(t){switch(t){case e:return function(t,r){return(t+r)%2==0};case n:return function(t,r){return t%2==0};case c:return function(t,r){return r%3==0};case g:return function(t,r){return(t+r)%3==0};case l:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case h:return function(t,r){return t*r%2+t*r%3==0};case s:return function(t,r){return(t*r%2+t*r%3)%2==0};case v:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},t.getErrorCorrectPolynomial=function(t){for(var r=C([1],0),e=0;e<t;e+=1)r=r.multiply(C([1,w.gexp(e)],0));return r},t.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case o:case f:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case o:return 16;case f:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case o:return 16;case f:return 12;default:throw"mode:"+t}}},t.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);5<i&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},t);function d(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r}var w=function(){for(var r=new Array(256),e=new Array(256),t=0;t<8;t+=1)r[t]=1<<t;for(t=8;t<256;t+=1)r[t]=r[t-4]^r[t-5]^r[t-6]^r[t-8];for(t=0;t<255;t+=1)e[r[t]]=t;var n={glog:function(t){if(t<1)throw"glog("+t+")";return e[t]},gexp:function(t){for(;t<0;)t+=255;for(;256<=t;)t-=255;return r[t]}};return n}();function C(n,o){if(void 0===n.length)throw n.length+"/"+o;var r=function(){for(var t=0;t<n.length&&0==n[t];)t+=1;for(var r=new Array(n.length-t+o),e=0;e<n.length-t;e+=1)r[e]=n[e+t];return r}(),i={getAt:function(t){return r[t]},getLength:function(){return r.length},multiply:function(t){for(var r=new Array(i.getLength()+t.getLength()-1),e=0;e<i.getLength();e+=1)for(var n=0;n<t.getLength();n+=1)r[e+n]^=w.gexp(w.glog(i.getAt(e))+w.glog(t.getAt(n)));return C(r,0)},mod:function(t){if(i.getLength()-t.getLength()<0)return i;for(var r=w.glog(i.getAt(0))-w.glog(t.getAt(0)),e=new Array(i.getLength()),n=0;n<i.getLength();n+=1)e[n]=i.getAt(n);for(n=0;n<t.getLength();n+=1)e[n]^=w.gexp(w.glog(t.getAt(n))+r);return C(e,0).mod(t)}};return i}function p(){var e=[],o={writeByte:function(t){e.push(255&t)},writeShort:function(t){o.writeByte(t),o.writeByte(t>>>8)},writeBytes:function(t,r,e){r=r||0,e=e||t.length;for(var n=0;n<e;n+=1)o.writeByte(t[n+r])},writeString:function(t){for(var r=0;r<t.length;r+=1)o.writeByte(t.charCodeAt(r))},toByteArray:function(){return e},toString:function(){var t="";t+="[";for(var r=0;r<e.length;r+=1)0<r&&(t+=","),t+=e[r];return t+="]"}};return o}var k,A,b=(k=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],(A={}).getRSBlocks=function(t,r){var e=function(t,r){switch(r){case y.L:return k[4*(t-1)+0];case y.M:return k[4*(t-1)+1];case y.Q:return k[4*(t-1)+2];case y.H:return k[4*(t-1)+3];default:return}}(t,r);if(void 0===e)throw"bad rs block @ typeNumber:"+t+"/errorCorrectionLevel:"+r;for(var n,o,i=e.length/3,a=[],u=0;u<i;u+=1)for(var f=e[3*u+0],c=e[3*u+1],g=e[3*u+2],l=0;l<f;l+=1)a.push((n=g,o=void 0,(o={}).totalCount=c,o.dataCount=n,o));return a},A),M=function(){var e=[],n=0,o={getBuffer:function(){return e},getAt:function(t){var r=Math.floor(t/8);return 1==(e[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e+=1)o.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return n},putBit:function(t){var r=Math.floor(n/8);e.length<=r&&e.push(0),t&&(e[r]|=128>>>n%8),n+=1}};return o},x=function(t){var r=a,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+2<r.length;)t.put(o(r.substring(e,e+3)),10),e+=3;e<r.length&&(r.length-e==1?t.put(o(r.substring(e,e+1)),4):r.length-e==2&&t.put(o(r.substring(e,e+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return e},m=function(t){var r=u,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+1<r.length;)t.put(45*o(r.charAt(e))+o(r.charAt(e+1)),11),e+=2;e<r.length&&t.put(o(r.charAt(e)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return e},L=function(t){var r=o,e=i.stringToBytes(t),n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=0;r<e.length;r+=1)t.put(e[r],8)}};return n},D=function(t){var r=f,e=i.stringToBytesFuncs.SJIS;if(!e)throw"sjis not supported.";!function(){var t=e("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=e(t),n={getMode:function(){return r},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return n},S=function(t){var e=t,n=0,o=0,i=0,r={read:function(){for(;i<8;){if(n>=e.length){if(0==i)return-1;throw"unexpected end of file./"+i}var t=e.charAt(n);if(n+=1,"="==t)return i=0,-1;t.match(/^\s$/)||(o=o<<6|a(t.charCodeAt(0)),i+=6)}var r=o>>>i-8&255;return i-=8,r}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return r},I=function(t,r,e){for(var n=function(t,r){var n=t,o=r,l=new Array(t*r),e={setPixel:function(t,r,e){l[r*n+t]=e},write:function(t){t.writeString("GIF87a"),t.writeShort(n),t.writeShort(o),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(n),t.writeShort(o),t.writeByte(0);var r=i(2);t.writeByte(2);for(var e=0;255<r.length-e;)t.writeByte(255),t.writeBytes(r,e,255),e+=255;t.writeByte(r.length-e),t.writeBytes(r,e,r.length-e),t.writeByte(0),t.writeString(";")}},i=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,o=h(),i=0;i<r;i+=1)o.add(String.fromCharCode(i));o.add(String.fromCharCode(r)),o.add(String.fromCharCode(e));var a=p(),u=function(t){var e=t,n=0,o=0,r={write:function(t,r){if(t>>>r!=0)throw"length over";for(;8<=n+r;)e.writeByte(255&(t<<n|o)),r-=8-n,t>>>=8-n,n=o=0;o|=t<<n,n+=r},flush:function(){0<n&&e.writeByte(o)}};return r}(a);u.write(r,n);var f=0,c=String.fromCharCode(l[f]);for(f+=1;f<l.length;){var g=String.fromCharCode(l[f]);f+=1,o.contains(c+g)?c+=g:(u.write(o.indexOf(c),n),o.size()<4095&&(o.size()==1<<n&&(n+=1),o.add(c+g)),c=g)}return u.write(o.indexOf(c),n),u.write(e,n),u.flush(),a.toByteArray()},h=function(){var r={},e=0,n={add:function(t){if(n.contains(t))throw"dup key:"+t;r[t]=e,e+=1},size:function(){return e},indexOf:function(t){return r[t]},contains:function(t){return void 0!==r[t]}};return n};return e}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=p();n.write(a);for(var u=function(){function e(t){a+=String.fromCharCode(r(63&t))}var n=0,o=0,i=0,a="",t={},r=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return t.writeByte=function(t){for(n=n<<8|255&t,o+=8,i+=1;6<=o;)e(n>>>o-6),o-=6},t.flush=function(){if(0<o&&(e(n<<6-o),o=n=0),i%3!=0)for(var t=3-i%3,r=0;r<t;r+=1)a+="="},t.toString=function(){return a},t}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return i}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||57344<=n?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   SHA-512 (pure JS, 32-bit hi/lo) + SHA-512 crypt ($6$)
+   ===================================================================== */
+const SHA512 = (() => {
+  const primes = [];
+  for (let n = 2; primes.length < 80; n++) { if (primes.every(p => n % p)) primes.push(n); }
+  const M64 = (1n << 64n) - 1n;
+  function iroot(n, k) { // integer k-th root (k = 2 or 3) of BigInt n
+    let x = BigInt(Math.round(Math.pow(Number(n), 1 / k)));
+    const kb = BigInt(k);
+    for (let i = 0; i < 200; i++) {
+      const y = ((kb - 1n) * x + n / (x ** (kb - 1n))) / kb;
+      if (y === x) break; x = y;
+    }
+    while (x ** kb > n) x--;
+    while ((x + 1n) ** kb <= n) x++;
+    return x;
+  }
+  const K = new Int32Array(160), H0 = new Int32Array(16);
+  primes.forEach((p, i) => {
+    const k = iroot(BigInt(p) << 192n, 3) & M64;
+    K[2 * i] = Number(k >> 32n) | 0; K[2 * i + 1] = Number(k & 0xffffffffn) | 0;
+    if (i < 8) {
+      const h = iroot(BigInt(p) << 128n, 2) & M64;
+      H0[2 * i] = Number(h >> 32n) | 0; H0[2 * i + 1] = Number(h & 0xffffffffn) | 0;
+    }
+  });
+  const rH = (h, l, n) => n < 32 ? (h >>> n) | (l << (32 - n)) : (l >>> (n - 32)) | (h << (64 - n));
+  const rL = (h, l, n) => n < 32 ? (l >>> n) | (h << (32 - n)) : (h >>> (n - 32)) | (l << (64 - n));
+  const T32 = 4294967296;
+  const W = new Int32Array(160);
+  function hash(msg) {
+    const len = msg.length;
+    const nblk = Math.ceil((len + 17) / 128);
+    const buf = new Uint8Array(nblk * 128);
+    buf.set(msg); buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    const bits = len * 8;
+    dv.setUint32(buf.length - 8, Math.floor(bits / T32));
+    dv.setUint32(buf.length - 4, bits >>> 0);
+    const H = Int32Array.from(H0);
+    for (let off = 0; off < buf.length; off += 128) {
+      for (let t = 0; t < 16; t++) { W[2 * t] = dv.getInt32(off + 8 * t); W[2 * t + 1] = dv.getInt32(off + 8 * t + 4); }
+      for (let t = 16; t < 80; t++) {
+        let xh = W[2 * (t - 15)], xl = W[2 * (t - 15) + 1];
+        const s0h = rH(xh, xl, 1) ^ rH(xh, xl, 8) ^ (xh >>> 7);
+        const s0l = rL(xh, xl, 1) ^ rL(xh, xl, 8) ^ ((xl >>> 7) | (xh << 25));
+        xh = W[2 * (t - 2)]; xl = W[2 * (t - 2) + 1];
+        const s1h = rH(xh, xl, 19) ^ rH(xh, xl, 61) ^ (xh >>> 6);
+        const s1l = rL(xh, xl, 19) ^ rL(xh, xl, 61) ^ ((xl >>> 6) | (xh << 26));
+        const lo = (s0l >>> 0) + (s1l >>> 0) + (W[2 * (t - 7) + 1] >>> 0) + (W[2 * (t - 16) + 1] >>> 0);
+        const hi = s0h + s1h + W[2 * (t - 7)] + W[2 * (t - 16)] + Math.floor(lo / T32);
+        W[2 * t] = hi | 0; W[2 * t + 1] = lo | 0;
+      }
+      let ah = H[0], al = H[1], bh = H[2], bl = H[3], ch = H[4], cl = H[5], dh = H[6], dl = H[7],
+          eh = H[8], el = H[9], fh = H[10], fl = H[11], gh = H[12], gl = H[13], hh = H[14], hl = H[15];
+      for (let t = 0; t < 80; t++) {
+        const S1h = rH(eh, el, 14) ^ rH(eh, el, 18) ^ rH(eh, el, 41);
+        const S1l = rL(eh, el, 14) ^ rL(eh, el, 18) ^ rL(eh, el, 41);
+        const chh = (eh & fh) ^ (~eh & gh), chl = (el & fl) ^ (~el & gl);
+        let lo = (hl >>> 0) + (S1l >>> 0) + (chl >>> 0) + (K[2 * t + 1] >>> 0) + (W[2 * t + 1] >>> 0);
+        let hi = hh + S1h + chh + K[2 * t] + W[2 * t] + Math.floor(lo / T32);
+        const t1h = hi | 0, t1l = lo | 0;
+        const S0h = rH(ah, al, 28) ^ rH(ah, al, 34) ^ rH(ah, al, 39);
+        const S0l = rL(ah, al, 28) ^ rL(ah, al, 34) ^ rL(ah, al, 39);
+        const mjh = (ah & bh) ^ (ah & ch) ^ (bh & ch), mjl = (al & bl) ^ (al & cl) ^ (bl & cl);
+        lo = (S0l >>> 0) + (mjl >>> 0); hi = S0h + mjh + Math.floor(lo / T32);
+        const t2h = hi | 0, t2l = lo | 0;
+        hh = gh; hl = gl; gh = fh; gl = fl; fh = eh; fl = el;
+        lo = (dl >>> 0) + (t1l >>> 0); eh = (dh + t1h + Math.floor(lo / T32)) | 0; el = lo | 0;
+        dh = ch; dl = cl; ch = bh; cl = bl; bh = ah; bl = al;
+        lo = (t1l >>> 0) + (t2l >>> 0); ah = (t1h + t2h + Math.floor(lo / T32)) | 0; al = lo | 0;
+      }
+      const v = [ah, al, bh, bl, ch, cl, dh, dl, eh, el, fh, fl, gh, gl, hh, hl];
+      for (let i = 0; i < 16; i += 2) {
+        const lo = (H[i + 1] >>> 0) + (v[i + 1] >>> 0);
+        H[i] = (H[i] + v[i] + Math.floor(lo / T32)) | 0; H[i + 1] = lo | 0;
+      }
+    }
+    const out = new Uint8Array(64), odv = new DataView(out.buffer);
+    for (let i = 0; i < 16; i++) odv.setInt32(4 * i, H[i]);
+    return out;
+  }
+  return { hash };
+})();
+
+const ITOA64 = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function concatBytes(parts) {
+  const n = parts.reduce((a, p) => a + p.length, 0), out = new Uint8Array(n);
+  let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+function sha512crypt(password, salt) {
+  const enc = new TextEncoder();
+  const P = enc.encode(password), S = enc.encode(salt).slice(0, 16);
+  const pl = P.length, sl = S.length, H = SHA512.hash;
+  const B = H(concatBytes([P, S, P]));
+  const a = [P, S];
+  let c;
+  for (c = pl; c > 64; c -= 64) a.push(B);
+  a.push(B.slice(0, c));
+  for (c = pl; c > 0; c >>= 1) a.push((c & 1) ? B : P);
+  const A = H(concatBytes(a));
+  const dp = []; for (let i = 0; i < pl; i++) dp.push(P);
+  const DP = H(concatBytes(dp));
+  const ps = []; for (c = pl; c >= 64; c -= 64) ps.push(DP); ps.push(DP.slice(0, c));
+  const Pseq = concatBytes(ps);
+  const ds = []; for (let i = 0; i < 16 + A[0]; i++) ds.push(S);
+  const DS = H(concatBytes(ds));
+  const Sseq = DS.slice(0, sl);
+  let C = A;
+  for (let i = 0; i < 5000; i++) {
+    const parts = [(i & 1) ? Pseq : C];
+    if (i % 3) parts.push(Sseq);
+    if (i % 7) parts.push(Pseq);
+    parts.push((i & 1) ? C : Pseq);
+    C = H(concatBytes(parts));
+  }
+  const order = [[0,21,42],[22,43,1],[44,2,23],[3,24,45],[25,46,4],[47,5,26],[6,27,48],[28,49,7],[50,8,29],[9,30,51],
+    [31,52,10],[53,11,32],[12,33,54],[34,55,13],[56,14,35],[15,36,57],[37,58,16],[59,17,38],[18,39,60],[40,61,19],[62,20,41]];
+  let s = "";
+  const b64 = (b2, b1, b0, n) => { let w = (b2 << 16) | (b1 << 8) | b0; for (let i = 0; i < n; i++) { s += ITOA64[w & 63]; w >>>= 6; } };
+  for (const [x, y, z] of order) b64(C[x], C[y], C[z], 4);
+  b64(0, 0, C[63], 2);
+  return "$6$" + new TextDecoder().decode(S) + "$" + s;
+}
+
+/* =====================================================================
+   Random helpers
+   ===================================================================== */
+function randBytes(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return b; }
+function randFrom(chars, n) { // unbiased
+  let s = ""; const lim = 256 - (256 % chars.length);
+  while (s.length < n) for (const b of randBytes(n * 2)) { if (b < lim && s.length < n) s += chars[b % chars.length]; }
+  return s;
+}
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const genMfa = () => randFrom(B32, 16);
+const genSalt = () => randFrom(ITOA64, 16);
+const genToken = () => (crypto.randomUUID ? crypto.randomUUID() : [8,4,4,4,12].map(n => randFrom("0123456789abcdef", n)).join("-")).toUpperCase();
+const genApiKey = () => "vhmk_" + randFrom("0123456789abcdef", 64);
+function genPassword(len = 20) {
+  const U = "ABCDEFGHJKLMNPQRSTUVWXYZ", L = "abcdefghijkmnopqrstuvwxyz", D = "23456789", S = "!@#%^*-_=+.?";
+  for (;;) { const p = randFrom(U + L + D + S, len); if (!pwIssues(p).length) return p; }
+}
+function pwIssues(p) {
+  const r = [];
+  if (p.length < 15) r.push("at least 15 characters");
+  if (!/[A-Z]/.test(p)) r.push("one uppercase letter");
+  if (!/[a-z]/.test(p)) r.push("one lowercase letter");
+  if (!/[0-9]/.test(p)) r.push("one digit");
+  if (!/[^A-Za-z0-9]/.test(p)) r.push("one special character");
+  let run = 0, prev = "";
+  for (const ch of p) {
+    const cls = /[A-Z]/.test(ch) ? "U" : /[a-z]/.test(ch) ? "L" : /[0-9]/.test(ch) ? "D" : "S";
+    run = cls === prev ? run + 1 : 1; prev = cls;
+    if (run > 4) { r.push("no more than 4 consecutive characters of the same type"); break; }
+  }
+  return r;
+}
+const isCryptHash = s => /^\$(1|5|6|y|2[aby]?)\$/.test(s || "");
+
+/* =====================================================================
+   ZIP (store) + ISO 9660 / Joliet writer
+   ===================================================================== */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), d = new Date();
+  const dtime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const ddate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const locals = [], centrals = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    locals.push(new Uint8Array(lh.buffer), name, data);
+    centrals.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cd = concatBytes(centrals), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cd.length, true); end.setUint32(16, offset, true);
+  return concatBytes([...locals, cd, new Uint8Array(end.buffer)]);
+}
+
+function makeIso(files, volId = "CIDATA") {
+  const SEC = 2048;
+  const isoName = n => { let s = n.toUpperCase().replace(/[^A-Z0-9_.]/g, "_"); const i = s.lastIndexOf("."); if (i < 0) s += "."; else s = s.slice(0, i).replace(/\./g, "_") + s.slice(i); return s.slice(0, 28) + ";1"; };
+  const ascii = s => Uint8Array.from(s, c => c.charCodeAt(0));
+  const ucs2 = s => { const o = new Uint8Array(s.length * 2); for (let i = 0; i < s.length; i++) { o[2 * i] = s.charCodeAt(i) >> 8; o[2 * i + 1] = s.charCodeAt(i) & 255; } return o; };
+  const ROOT_ISO = 23, ROOT_JOL = 24;
+  let lba = 25;
+  const entries = files.map(f => { const e = { ...f, lba: f.data.length ? lba : 0 }; lba += Math.ceil(f.data.length / SEC); return e; });
+  const total = lba;
+  const img = new Uint8Array(total * SEC), dv = new DataView(img.buffer);
+  const both32 = (o, v) => { dv.setUint32(o, v, true); dv.setUint32(o + 4, v, false); };
+  const both16 = (o, v) => { dv.setUint16(o, v, true); dv.setUint16(o + 2, v, false); };
+  const now = new Date();
+  const recDate = [now.getUTCFullYear() - 1900, now.getUTCMonth() + 1, now.getUTCDate(), now.getUTCHours(), now.getUTCMinutes(), now.getUTCSeconds(), 0];
+  const p2 = n => String(n).padStart(2, "0");
+  const vdDate = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}${p2(now.getUTCSeconds())}00`;
+  function dirRec(name, extent, size, isDir) {
+    const len = 33 + name.length + (name.length % 2 === 0 ? 1 : 0);
+    const r = new Uint8Array(len), v = new DataView(r.buffer);
+    r[0] = len; v.setUint32(2, extent, true); v.setUint32(6, extent, false); v.setUint32(10, size, true); v.setUint32(14, size, false);
+    r.set(recDate, 18); r[25] = isDir ? 2 : 0; v.setUint16(28, 1, true); v.setUint16(30, 1, false); r[32] = name.length; r.set(name, 33);
+    return r;
+  }
+  function writeDir(sector, root, joliet) {
+    const recs = [dirRec(new Uint8Array([0]), root, SEC, true), dirRec(new Uint8Array([1]), root, SEC, true)];
+    const list = entries.map(e => ({ e, n: joliet ? e.name : isoName(e.name) })).sort((a, b) => a.n < b.n ? -1 : a.n > b.n ? 1 : 0);
+    for (const { e, n } of list) recs.push(dirRec(joliet ? ucs2(n) : ascii(n), e.lba, e.data.length, false));
+    const blob = concatBytes(recs);
+    if (blob.length > SEC) throw new Error("Too many files for one ISO directory");
+    img.set(blob, sector * SEC);
+  }
+  function pathTable(sector, root, le) {
+    const o = sector * SEC; img[o] = 1; img[o + 1] = 0;
+    dv.setUint32(o + 2, root, le); dv.setUint16(o + 6, 1, le); img[o + 8] = 0;
+  }
+  function fillStr(o, len, s, joliet) {
+    if (joliet) { for (let i = 0; i + 1 < len; i += 2) { const c = i / 2 < s.length ? s.charCodeAt(i / 2) : 32; img[o + i] = c >> 8; img[o + i + 1] = c & 255; } }
+    else for (let i = 0; i < len; i++) img[o + i] = i < s.length ? s.charCodeAt(i) : 32;
+  }
+  function volDesc(sector, joliet) {
+    const o = sector * SEC;
+    img[o] = joliet ? 2 : 1; img.set(ascii("CD001"), o + 1); img[o + 6] = 1;
+    fillStr(o + 8, 32, "", joliet); fillStr(o + 40, 32, volId, joliet);
+    both32(o + 80, total);
+    if (joliet) img.set([0x25, 0x2F, 0x45], o + 88);
+    both16(o + 120, 1); both16(o + 124, 1); both16(o + 128, SEC); both32(o + 132, 10);
+    dv.setUint32(o + 140, joliet ? 21 : 19, true); dv.setUint32(o + 148, joliet ? 22 : 20, false);
+    img.set(dirRec(new Uint8Array([0]), joliet ? ROOT_JOL : ROOT_ISO, SEC, true), o + 156);
+    fillStr(o + 190, 128, "", joliet); fillStr(o + 318, 128, "", joliet); fillStr(o + 446, 128, "", joliet);
+    fillStr(o + 574, 128, "VEEAM UNATTENDED ANSWER FILE GENERATOR", joliet);
+    fillStr(o + 702, 37, "", joliet); fillStr(o + 739, 37, "", joliet); fillStr(o + 776, 37, "", joliet);
+    img.set(ascii(vdDate), o + 813); img.set(ascii(vdDate), o + 830);
+    img.set(ascii("0000000000000000"), o + 847); img.set(ascii("0000000000000000"), o + 864);
+    img[o + 881] = 1;
+  }
+  volDesc(16, false); volDesc(17, true);
+  img[18 * SEC] = 255; img.set(ascii("CD001"), 18 * SEC + 1); img[18 * SEC + 6] = 1;
+  pathTable(19, ROOT_ISO, true); pathTable(20, ROOT_ISO, false); pathTable(21, ROOT_JOL, true); pathTable(22, ROOT_JOL, false);
+  writeDir(ROOT_ISO, ROOT_ISO, false); writeDir(ROOT_JOL, ROOT_JOL, true);
+  for (const e of entries) img.set(e.data, e.lba * SEC);
+  return img;
+}
+
+function bytesToB64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+const utf8 = s => new TextEncoder().encode(s);
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const PRODUCTS = {
+  vsa: { label: "Software Appliance (VBR)", auto: "veeam-vbr-autoinstall.json", inst: "vsa-01" },
+  em:  { label: "Software Appliance (Enterprise Manager)", auto: "veeam-em-autoinstall.json", inst: "em-01" },
+  via: { label: "Infrastructure Appliance (proxy / repository)", auto: "veeam-proxy-autoinstall.json", inst: "via-01" },
+};
+const VBR_ROLES = ["Backup Administrator", "Backup Operator", "Backup Viewer", "Incident API Operator", "Restore Operator", "Security Administrator", "Tape Operator"];
+const SCOPES_VSA = ["appliance", "certificates", "configurationRestore", "events", "monitoring", "network", "power", "security", "services", "storage", "supportBundles", "tasks", "time"];
+const SCOPES_VIA = SCOPES_VSA.filter(s => s !== "configurationRestore");
+
+const newAccount = () => ({ password: "", hash: false, mfa: true, mfaKey: "", temp: false });
+const newUser = () => ({ name: "", password: "", hash: false, role: "Host Administrator", description: "", vbrRoles: [], mfa: true, mfaKey: "", temp: true, apiKeys: [] });
+const newKey = () => ({ value: genApiKey(), name: "", description: "", scopes: ["monitoring"], days: 365 });
+const newNic = () => ({ mac: "", addresses: "", gw4: "", gw6: "", dns: "" });
+function defaultState() {
+  return {
+    product: "vsa", installMode: "install", singleDisk: false, includeAuto: true, delivery: "iso",
+    instanceId: "vsa-01", hostname: "", timezone: "UTC",
+    nics: [],
+    role: "vbproxy", iscsi: false,
+    admin: newAccount(),
+    so: Object.assign(newAccount(), { enabled: true, token: "" }),
+    ntp: { servers: "", runSync: true, strict: true },
+    domain: { enabled: false, address: "", method: "otp", otp: "", krb: "", krbName: "", computerOU: "" },
+    users: [],
+    ha: { enabled: false, timeout: 28800 },
+    ext: { enabled: false, timeout: 1800 },
+    license: { b64: "", name: "" },
+  };
+}
+let state = defaultState();
+
+const getPath = (o, p) => p.split(".").reduce((a, k) => a == null ? a : a[k], o);
+function setPath(o, p, v) { const ks = p.split("."), last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+
+/* hash cache so the preview stays stable while typing elsewhere */
+const hashCache = new Map();
+function hashFor(pw) { if (!hashCache.has(pw)) hashCache.set(pw, sha512crypt(pw, genSalt())); return hashCache.get(pw); }
+
+/* =====================================================================
+   Form rendering
+   ===================================================================== */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function inp(label, path, o = {}) {
+  const v = getPath(state, path);
+  const type = o.type || "text";
+  const attrs = `data-path="${path}" ${o.rerender ? "data-rerender" : ""} ${o.ph ? `placeholder="${esc(o.ph)}"` : ""} ${o.list ? `list="${o.list}"` : ""} ${o.min != null ? `min="${o.min}"` : ""} ${o.max != null ? `max="${o.max}"` : ""}`;
+  const field = type === "textarea"
+    ? `<textarea ${attrs} rows="${o.rows || 2}">${esc(v)}</textarea>`
+    : `<input type="${type}" class="${o.mono ? "mono" : ""}" value="${esc(v)}" ${attrs} autocomplete="off" spellcheck="false">`;
+  const btn = o.btn ? o.btn.map(b => `<button type="button" class="small" data-action="${b[0]}" data-target="${path}">${b[1]}</button>`).join("") : "";
+  return `<label class="f ${o.cls || ""}"><span>${label}</span>${btn ? `<span class="inline">${field}${btn}</span>` : field}${o.after || ""}</label>`;
+}
+function chk(label, path, o = {}) {
+  return `<label class="chk ${o.cls || ""}"><input type="checkbox" data-path="${path}" ${getPath(state, path) ? "checked" : ""} ${o.rerender !== false ? "data-rerender" : ""} ${o.disabled ? "disabled" : ""}>${label}</label>`;
+}
+function sel(label, path, options, o = {}) {
+  const v = getPath(state, path);
+  return `<label class="f"><span>${label}</span><select data-path="${path}" data-rerender>${options.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(lab)}</option>`).join("")}</select></label>`;
+}
+function seg(path, options) {
+  const v = getPath(state, path);
+  return `<div class="seg">${options.map(([val, lab]) => `<label><input type="radio" name="${path}" value="${val}" data-path="${path}" data-rerender ${val === v ? "checked" : ""}>${lab}</label>`).join("")}</div>`;
+}
+function multi(path, options) {
+  const arr = getPath(state, path) || [];
+  return `<div class="chks">${options.map(op => `<label class="chk"><input type="checkbox" data-list="${path}" value="${esc(op)}" ${arr.includes(op) ? "checked" : ""}>${esc(op)}</label>`).join("")}</div>`;
+}
+function pwField(label, base) {
+  const pw = getPath(state, base + ".password") || "";
+  let meter = "";
+  if (pw) {
+    if (isCryptHash(pw)) meter = `<div class="pwmeter ok">crypt(3) hash pasted: it will be used as is.</div>`;
+    else { const is = pwIssues(pw); meter = is.length ? `<div class="pwmeter bad">Missing: ${is.join(", ")}</div>` : `<div class="pwmeter ok">Complexity requirements met</div>`; }
+  }
+  return inp(label, base + ".password", { type: "password", mono: true, btn: [["genpw", "Generate"], ["showpw", "👁"]], after: `<span data-meter="${base}">${meter}</span>` });
+}
+function mfaField(base, account) {
+  return inp("MFA secret key (Base32, 16 characters – optional)", base + ".mfaKey", { mono: true, ph: "leave empty to set up MFA at first sign-in", btn: [["genmfa", "Generate"]], after: `<div class="qrbox" data-qr="${base}"></div>` });
+}
+function otpUri(base) {
+  const key = getPath(state, base + ".mfaKey") || "";
+  const acct = base === "admin" ? "veeamadmin" : base === "so" ? "veeamso" : (getPath(state, base + ".name") || "user");
+  const issuer = "Veeam " + (state.hostname || PRODUCTS[state.product].inst);
+  return { key, uri: `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(acct)}?secret=${key}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30` };
+}
+function qrSvg(text) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4, size = n + 2 * m;
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code MFA"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function refreshQr() {
+  for (const el of formEl.querySelectorAll("[data-qr]")) {
+    const base = el.dataset.qr, { key, uri } = otpUri(base);
+    if (!key) { el.innerHTML = ""; continue; }
+    if (!/^[A-Z2-7]{16}$/.test(key)) { el.innerHTML = `<div class="pwmeter bad">Invalid key: 16 Base32 characters (A–Z, 2–7) are required.</div>`; continue; }
+    if (el.dataset.uri === uri) continue;
+    el.dataset.uri = uri;
+    let svg; try { svg = qrSvg(uri); } catch (e) { svg = ""; }
+    el.innerHTML = `<div class="qr">${svg}</div><div class="qrinfo"><div class="hint" style="margin:0 0 4px">Scan it with your authenticator app (Microsoft/Google Authenticator, etc.) before the first sign-in. TOTP, SHA1, 6 digits, 30 s.</div><div class="otp">${esc(uri)}</div><button type="button" class="small" data-action="copyuri" data-target="${base}" style="margin-top:6px">Copy URI</button></div>`;
+  }
+}
+
+function renderForm() {
+  const s = state, P = PRODUCTS[s.product];
+  const isVia = s.product === "via", isVsa = s.product === "vsa", isEm = s.product === "em";
+  let h = "";
+
+  h += `<div class="card"><h2>1 · Appliance and mode</h2>
+    <div class="row" style="grid-template-columns:1fr">${seg("product", Object.entries(PRODUCTS).map(([k, v]) => [k, v.label]))}</div>
+    ${isEm ? `<div class="hint" style="color:var(--warn)">Enterprise Manager: the <code>veeam-em-autoinstall.json</code> file is described in the community blog, but the official documentation does not publish a dedicated parameter table. The generator only uses the common sections (accounts, NTP, users). Verify before use.</div>` : ""}
+    <div class="row">
+      ${sel("File delivery", "delivery", [["iso", "CIDATA ISO (VM)"], ["usb", "CIDATA FAT32 USB drive (physical)"], ["vsphere", "vSphere guestinfo"]])}
+      ${sel("install_mode", "installMode", [["install", "install – erases all disks"], ["reinstall", "reinstall – keeps the data disk"]])}
+    </div>
+    <div class="chks">
+      ${chk(`Include <code>${P.auto}</code> (Stage 1 – installation from ISO)`, "includeAuto")}
+      ${isVia ? chk("<code>is_singledisk</code> – Single-Disk installation", "singleDisk") : ""}
+    </div>
+    <div class="hint">Clear Stage 1 if you deploy the OVA or only repeat the initial configuration (troubleshooting): then only <code>user-data</code>/<code>meta-data</code> are needed.</div>
+    ${s.installMode === "reinstall" ? `<div class="hint" style="color:var(--warn)">reinstall: the machine must already run the same appliance${isVia ? " and <code>is_singledisk</code> must match the existing deployment" : ""}.</div>` : ""}
+  </div>`;
+
+  if (isVia) {
+    h += `<div class="card"><h2>2 · Appliance role</h2>
+      <div class="row">${sel("applianceRole.role", "role", [["vbproxy", "vbproxy – Infrastructure Server (default)"], ["veeam-lhr", "veeam-lhr – Hardened Repository"]])}</div>
+      ${s.role === "vbproxy" ? chk("<code>applianceRole.iSCSI</code> – Infrastructure Server with iSCSI/FC/NVMe-oF", "iscsi") : ""}
+    </div>`;
+  }
+
+  h += `<div class="card"><h2>${isVia ? 3 : 2} · Identity, time zone and network <span class="tag">meta-data · network-config</span></h2>
+    <div class="row">
+      ${inp("instance-id (unique)", "instanceId", { mono: true, ph: P.inst })}
+      ${inp("local-hostname (optional, FQDN allowed)", "hostname", { mono: true, ph: "vsa-01.lab.local" })}
+      ${inp("Time zone (timezone)", "timezone", { list: "tzlist", ph: "UTC" })}
+    </div>
+    <datalist id="tzlist">${tzList().map(t => `<option value="${t}">`).join("")}</datalist>
+    <h3>Network adapters with static IP</h3>
+    <div class="hint">With no adapters configured, the appliance uses DHCP for IPv4 and autoconfiguration for IPv6. If the values are invalid, the appliance silently falls back to DHCP.</div>
+    ${s.nics.map((n, i) => `<div class="sub-card"><div class="hd">nic${i}<span class="spacer"></span><button type="button" class="small danger" data-action="delnic" data-i="${i}">Remove</button></div>
+      <div class="row">
+        ${inp("MAC address", `nics.${i}.mac`, { mono: true, ph: "00:50:56:00:00:01" })}
+        ${inp("IP addresses/prefix (IPv4 and/or IPv6, comma-separated)", `nics.${i}.addresses`, { mono: true, ph: "192.168.10.10/24, 2001:db8::10/64" })}
+      </div><div class="row">
+        ${inp("Gateway IPv4", `nics.${i}.gw4`, { mono: true, ph: "192.168.10.1" })}
+        ${inp("Gateway IPv6", `nics.${i}.gw6`, { mono: true, ph: "2001:db8::1" })}
+        ${inp("DNS (comma-separated)", `nics.${i}.dns`, { mono: true, ph: "192.168.10.53" })}
+      </div></div>`).join("")}
+    <button type="button" data-action="addnic">+ Add network adapter</button>
+  </div>`;
+
+  let n = isVia ? 4 : 3;
+  h += `<div class="card"><h2>${n++} · veeamadmin account <span class="tag">required</span></h2>
+    <div class="row" style="grid-template-columns:1fr">${pwField("Password", "admin")}</div>
+    <div class="chks">
+      ${chk("Write the password as a SHA-512 hash (<code>isPasswordCrypted</code>)", "admin.hash", { disabled: isCryptHash(s.admin.password) })}
+      ${chk("MFA enabled (<code>isMfaEnabled</code>)", "admin.mfa")}
+      ${chk("Temporary password (<code>isTempPassword</code>)", "admin.temp")}
+    </div>
+    ${s.admin.mfa ? `<div class="row" style="grid-template-columns:1fr;margin-top:8px">${mfaField("admin", "veeamadmin")}</div>` : ""}
+  </div>`;
+
+  h += `<div class="card"><h2>${n++} · Security Officer (veeamso)</h2>
+    ${chk("Security Officer account enabled (<code>veeamso.isEnabled</code>)", "so.enabled")}
+    ${s.so.enabled ? `
+      <div class="row" style="grid-template-columns:1fr;margin-top:8px">${pwField("Password (optional: if empty, the password is set at first sign-in)", "so")}</div>
+      <div class="chks">
+        ${chk("Hash SHA-512", "so.hash", { disabled: isCryptHash(s.so.password) })}
+        ${chk("MFA enabled", "so.mfa")}
+        ${chk("Temporary password", "so.temp")}
+      </div>
+      <div class="row" style="grid-template-columns:1fr;margin-top:8px">
+        ${s.so.mfa ? mfaField("so", "veeamso") : ""}
+        ${inp("Recovery token (GUID)", "so.token", { mono: true, ph: "optional", btn: [["gentoken", "Generate"]] })}
+      </div>` : `<div class="hint">Security Officer disabled${isVia && s.role === "veeam-lhr" ? ": on a Hardened Repository, MFA is mandatory for veeamadmin and all Host Administrators" : ""}.</div>`}
+  </div>`;
+
+  h += `<div class="card"><h2>${n++} · NTP</h2>
+    <div class="row" style="grid-template-columns:1fr">${inp("NTP servers (comma-separated; they replace the default ones)", "ntp.servers", { mono: true, ph: "ntp1.lab.local, ntp2.lab.local" })}</div>
+    <div class="chks">${chk("<code>runSync</code> – synchronize immediately (recommended with MFA)", "ntp.runSync")}${chk("<code>strict</code> – stop if NTP fails", "ntp.strict")}</div>
+  </div>`;
+
+  if (isVsa) {
+    h += `<div class="card"><h2>${n++} · Active Directory domain</h2>
+      ${chk("Join the domain (pre-staged computer account)", "domain.enabled")}
+      ${s.domain.enabled ? `
+      <div class="hint">Domain account credentials are not allowed in the file: you need the one-time password of a pre-staged computer account or a Base64-encoded MIT Kerberos credential cache.</div>
+      <div class="row">
+        ${inp("domain.address (domain or DC FQDN)", "domain.address", { mono: true, ph: "lab.local" })}
+        ${inp("domain.computerOU (optional)", "domain.computerOU", { mono: true, ph: "OU=Veeam,DC=lab,DC=local" })}
+      </div>
+      <div class="row">${sel("Method", "domain.method", [["otp", "One-time password"], ["krb", "Kerberos ticket (ccache)"]])}
+      ${s.domain.method === "otp" ? inp("domain.oneTimePassword", "domain.otp", { type: "password", mono: true, btn: [["showpw", "👁"]] })
+        : `<label class="f"><span>Kerberos ccache file ${s.domain.krbName ? `– <b>${esc(s.domain.krbName)}</b> loaded` : ""}</span><input type="file" data-file="domain.krb" data-filename="domain.krbName"></label>`}
+      </div>` : ""}
+    </div>`;
+  }
+
+  h += `<div class="card"><h2>${n++} · Additional users and API keys</h2>
+    ${s.users.map((u, i) => userCard(u, i)).join("")}
+    <button type="button" data-action="adduser">+ Add user</button>
+  </div>`;
+
+  if (isVsa) {
+    h += `<div class="card"><h2>${n++} · License, High Availability, monitoring</h2>
+      <div class="row">
+        <label class="f"><span>VBR license file (.lic) ${s.license.name ? `– <b>${esc(s.license.name)}</b> loaded <button type="button" class="small danger" data-action="dellic">Remove</button>` : ""}</span><input type="file" data-file="license.b64" data-filename="license.name" accept=".lic,*/*"></label>
+      </div>
+      <div class="chks">${chk("<code>highAvailability.enabled</code>", "ha.enabled")}${chk("<code>externalManagersInstallation.enabled</code> – RMM data collection", "ext.enabled")}</div>
+      <div class="row" style="margin-top:8px">
+        ${s.ha.enabled ? inp("highAvailability.timeout (s)", "ha.timeout", { type: "number", min: 1 }) : ""}
+        ${s.ext.enabled ? inp("externalManagersInstallation.timeout (s, max 604800)", "ext.timeout", { type: "number", min: 1, max: 604800 }) : ""}
+      </div>
+    </div>`;
+  }
+  document.getElementById("form").innerHTML = h;
+  refreshQr();
+}
+
+function userCard(u, i) {
+  const isVsa = state.product === "vsa", isVia = state.product === "via";
+  const roles = ["Host Administrator", "Security Officer", "User"].concat(isVsa ? ["Service Account"] : []);
+  const canMfa = u.role === "Host Administrator" || u.role === "Security Officer";
+  const scopes = isVsa ? SCOPES_VSA : SCOPES_VIA;
+  const base = `users.${i}`;
+  return `<div class="sub-card"><div class="hd">User ${i + 1}${u.name ? ` – ${esc(u.name)}` : ""}<span class="spacer"></span><button type="button" class="small danger" data-action="deluser" data-i="${i}">Remove</button></div>
+    <div class="row">
+      ${inp("Name", base + ".name", { mono: true })}
+      ${sel("Role", base + ".role", roles.map(r => [r, r]))}
+      ${inp("Description", base + ".description")}
+    </div>
+    <div class="row" style="grid-template-columns:1fr">${pwField("Password", base)}</div>
+    <div class="chks">
+      ${chk("Hash SHA-512", base + ".hash", { disabled: isCryptHash(u.password) })}
+      ${chk("Temporary password", base + ".temp")}
+      ${canMfa ? chk("MFA enabled", base + ".mfa", { disabled: u.role === "Security Officer" }) : ""}
+    </div>
+    ${canMfa && u.mfa && !u.temp ? `<div class="row" style="grid-template-columns:1fr;margin-top:8px">${mfaField(base, u.name || "user")}</div>` : ""}
+    ${isVsa && (u.role === "Host Administrator" || u.role === "User") ? `<h3>Veeam Backup & Replication roles (<code>vbrRoles</code>)</h3>${multi(base + ".vbrRoles", u.role === "Host Administrator" ? ["Backup Administrator"] : VBR_ROLES)}` : ""}
+    ${u.role === "Host Administrator" ? `<h3>API key</h3>
+      ${u.apiKeys.map((k, j) => `<div class="sub-card"><div class="hd">API key ${j + 1}<span class="spacer"></span><button type="button" class="small danger" data-action="delkey" data-i="${i}" data-j="${j}">Remove</button></div>
+        <div class="row">
+          ${inp("Name", `${base}.apiKeys.${j}.name`, { mono: true, ph: "monitoring-key" })}
+          ${inp("Validity (days, 1–365)", `${base}.apiKeys.${j}.days`, { type: "number", min: 1, max: 365 })}
+          ${inp("Description", `${base}.apiKeys.${j}.description`)}
+        </div>
+        <div class="row" style="grid-template-columns:1fr">${inp("Value", `${base}.apiKeys.${j}.value`, { mono: true, btn: [["genkey", "Regenerate"]] })}</div>
+        <div class="hint">Scopes:</div>${multi(`${base}.apiKeys.${j}.scopes`, scopes)}
+      </div>`).join("")}
+      <button type="button" class="small" data-action="addkey" data-i="${i}">+ API key</button>` : ""}
+  </div>`;
+}
+
+function tzList() {
+  try { return ["UTC", ...Intl.supportedValuesOf("timeZone").filter(z => z.includes("/"))]; }
+  catch { return ["UTC", "Europe/Rome", "Europe/London", "Europe/Berlin", "Europe/Paris", "Europe/Amsterdam", "America/New_York", "America/Los_Angeles", "Asia/Tokyo"]; }
+}
+
+/* =====================================================================
+   Generation + validation
+   ===================================================================== */
+const splitList = s => String(s || "").split(/[,\s;]+/).map(x => x.trim()).filter(Boolean);
+const normMac = m => m.trim().toLowerCase().replace(/-/g, ":");
+const reMac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/;
+const reV4 = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
+const isV6 = a => { if (!/^[0-9a-fA-F:.]+$/.test(a) || !a.includes(":")) return false; try { new URL(`http://[${a}]/`); return true; } catch { return false; } };
+const reHost = /^(?=.{1,253}$)([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+const reGuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const yq = s => JSON.stringify(String(s)); // YAML double-quoted scalar
+
+function build() {
+  const s = state, P = PRODUCTS[s.product], E = [], W = [];
+  const isVia = s.product === "via", isVsa = s.product === "vsa";
+  const err = m => E.push(m), warn = m => W.push(m);
+
+  /* ---- passwords ---- */
+  const pwSeen = [];
+  function pwOut(obj, acc, who, required) {
+    const pw = acc.password || "";
+    if (!pw) { if (required) err(`${who}: password is required.`); return; }
+    if (isCryptHash(pw)) { obj.password = pw; obj.isPasswordCrypted = true; }
+    else {
+      const is = pwIssues(pw); if (is.length) err(`${who}: the password does not meet the requirements (${is.join(", ")}).`);
+      obj.password = acc.hash ? hashFor(pw) : pw;
+      if (acc.hash) obj.isPasswordCrypted = true;
+    }
+    if (pwSeen.includes(pw)) err(`${who}: the password must be different from the other accounts' passwords.`);
+    pwSeen.push(pw);
+  }
+  function mfaOut(obj, acc, who) {
+    if (acc.mfaKey) {
+      if (!/^[A-Z2-7]{16}$/.test(acc.mfaKey)) err(`${who}: the MFA secret key must be 16 Base32 characters (A–Z, 2–7).`);
+      if (acc.temp) err(`${who}: the MFA secret key cannot be used with a temporary password.`);
+    }
+  }
+
+  /* ---- answer file ---- */
+  const a = {};
+  if (isVia) {
+    if (s.role !== "vbproxy" || s.iscsi) {
+      a.applianceRole = { role: s.role };
+      if (s.role === "vbproxy" && s.iscsi) a.applianceRole.iSCSI = true;
+    }
+  }
+  const adm = {};
+  pwOut(adm, s.admin, "veeamadmin", true);
+  if (!s.admin.mfa) adm.isMfaEnabled = false;
+  else if (s.admin.mfaKey) { mfaOut(adm, s.admin, "veeamadmin"); adm.mfaSecretKey = s.admin.mfaKey; }
+  if (s.admin.temp) adm.isTempPassword = true;
+  a.veeamadmin = adm;
+
+  if (!s.so.enabled) a.veeamso = { isEnabled: false };
+  else {
+    const so = {};
+    pwOut(so, s.so, "veeamso", false);
+    if (!s.so.mfa) so.isMfaEnabled = false;
+    else if (s.so.mfaKey) { mfaOut(so, s.so, "veeamso"); so.mfaSecretKey = s.so.mfaKey; }
+    if (s.so.temp) { so.isTempPassword = true; if (!s.so.password) err("veeamso: with a temporary password you must specify the password."); }
+    if (s.so.token) { if (!reGuid.test(s.so.token)) err("veeamso: the recovery token is not in the hexadecimal 8-4-4-4-12 GUID format."); so.recoveryToken = s.so.token; }
+    if (Object.keys(so).length) a.veeamso = so;
+  }
+
+  const ntpServers = splitList(s.ntp.servers);
+  if (ntpServers.length) {
+    a.ntp = { servers: ntpServers };
+    if (s.ntp.runSync) a.ntp.runSync = true;
+    if (!s.ntp.strict) a.ntp.strict = false;
+  } else if (s.admin.mfa) warn("No NTP servers: with MFA enabled the clock must be correct (TOTP). Consider setting NTP with runSync.");
+
+  if (isVsa && s.domain.enabled) {
+    const d = { address: s.domain.address.trim() };
+    if (!d.address) err("Domain: domain.address is required.");
+    if (s.domain.method === "otp") { if (!s.domain.otp) err("Domain: specify the one-time password of the computer account."); d.oneTimePassword = s.domain.otp; }
+    else { if (!s.domain.krb) err("Domain: upload the Kerberos ccache file."); d.kerberosTicketBase64 = s.domain.krb; }
+    if (s.domain.computerOU) d.computerOU = s.domain.computerOU.trim();
+    a.domain = d;
+    const short = (s.hostname || "").split(".")[0];
+    if (!short) warn("Domain: without local-hostname the appliance default name will be used.");
+    else if (short.length > 15) err("Domain: the hostname must be 15 characters or fewer to join a Windows domain.");
+  }
+
+  if (s.users.length) {
+    const names = new Set();
+    a.users = s.users.map((u, i) => {
+      const who = `User ${i + 1}${u.name ? ` (${u.name})` : ""}`;
+      const o = { name: u.name.trim() };
+      if (!o.name) err(`${who}: name is required.`);
+      if (["veeamadmin", "veeamso"].includes(o.name.toLowerCase())) err(`${who}: the names veeamadmin and veeamso are reserved.`);
+      if (names.has(o.name.toLowerCase())) err(`${who}: duplicate name.`); names.add(o.name.toLowerCase());
+      pwOut(o, u, who, true);
+      o.role = u.role;
+      if (u.role === "Security Officer" && !s.so.enabled) err(`${who}: the Security Officer role requires the veeamso account to be enabled.`);
+      if (u.role === "Service Account" && !isVsa) err(`${who}: the Service Account role exists only on the Software Appliance.`);
+      if (u.description) o.description = u.description;
+      const canMfa = u.role === "Host Administrator" || u.role === "Security Officer";
+      if (canMfa) {
+        if (u.role === "Security Officer") o.isMfaEnabled = true;
+        else o.isMfaEnabled = !!u.mfa;
+        if (u.mfa && u.mfaKey && !u.temp) { mfaOut(o, u, who); o.mfaSecretKey = u.mfaKey; }
+      }
+      o.isTempPassword = !!u.temp;
+      if (u.role === "Service Account" && u.temp) warn(`${who}: temporary passwords are not normally used for Service Accounts.`);
+      if (isVsa && (u.role === "Host Administrator" || u.role === "User") && u.vbrRoles.length) {
+        const allowed = u.role === "Host Administrator" ? ["Backup Administrator"] : VBR_ROLES;
+        o.vbrRoles = u.vbrRoles.filter(r => allowed.includes(r));
+      }
+      if (u.role === "Host Administrator" && u.apiKeys.length) {
+        const kn = new Set();
+        o.apiKeys = u.apiKeys.map((k, j) => {
+          const kw = `${who}, API key ${j + 1}`;
+          if (!/^vhmk_[A-Za-z0-9_]+$/.test(k.value) || k.value.length < 64) err(`${kw}: the value must start with vhmk_, be at least 64 characters long and contain only letters, digits and underscores.`);
+          if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(k.name) || /^apikey_/i.test(k.name)) err(`${kw}: invalid name (must start with a letter, only letters/digits/-/_, must not start with apikey_).`);
+          if (kn.has(k.name)) err(`${kw}: duplicate name.`); kn.add(k.name);
+          if (!k.scopes.length) err(`${kw}: select at least one scope.`);
+          const d = Number(k.days); if (!(Number.isInteger(d) && d >= 1 && d <= 365)) err(`${kw}: validity must be between 1 and 365 days.`);
+          const ko = { value: k.value, name: k.name };
+          if (k.description) ko.description = k.description;
+          ko.scopes = k.scopes.filter(x => (isVsa ? SCOPES_VSA : SCOPES_VIA).includes(x));
+          ko.validForDays = d;
+          return ko;
+        });
+      }
+      return o;
+    });
+  }
+
+  if (isVia && s.role === "veeam-lhr" && !s.so.enabled) {
+    if (!s.admin.mfa) err("Hardened Repository without Security Officer: MFA for veeamadmin is mandatory.");
+    s.users.forEach((u, i) => { if (u.role === "Host Administrator" && !u.mfa) err(`Hardened Repository without Security Officer: enable MFA for Host Administrator ${u.name || i + 1}.`); });
+  }
+
+  if (isVsa) {
+    if (s.ha.enabled) { a.highAvailability = { enabled: true }; const t = Number(s.ha.timeout); if (t !== 28800) a.highAvailability.timeout = t; if (!(Number.isInteger(t) && t > 0)) err("highAvailability.timeout is invalid."); }
+    if (s.ext.enabled) { a.externalManagersInstallation = { enabled: true }; const t = Number(s.ext.timeout); if (t !== 1800) a.externalManagersInstallation.timeout = t; if (!(Number.isInteger(t) && t > 0 && t <= 604800)) err("externalManagersInstallation.timeout must be between 1 and 604800."); }
+    if (s.license.b64) a.vbrLicense = { licenseBase64: s.license.b64 };
+  }
+
+  /* ---- identity / network ---- */
+  if (!s.instanceId.trim()) err("instance-id is required.");
+  if (s.hostname && !reHost.test(s.hostname)) err("local-hostname is invalid.");
+  const tzs = tzList();
+  if (s.timezone && !tzs.includes(s.timezone)) warn(`Time zone "${s.timezone}" not recognized by the browser: check the name (Region/City format).`);
+
+  const nicYaml = [];
+  s.nics.forEach((n, i) => {
+    const mac = normMac(n.mac), addrs = splitList(n.addresses), dns = splitList(n.dns);
+    const who = `nic${i}`;
+    if (!reMac.test(mac)) err(`${who}: invalid MAC address.`);
+    addrs.forEach(x => { const [ip, pfx, extra] = x.split("/"); const okp = pfx != null && extra == null && /^\d+$/.test(pfx);
+      if (reV4.test(ip)) { if (!okp || +pfx > 32) err(`${who}: ${x} – a prefix is required, e.g. /24.`); }
+      else if (isV6(ip)) { if (!okp || +pfx > 128) err(`${who}: ${x} – a prefix is required, e.g. /64.`); }
+      else err(`${who}: invalid address: ${x}`); });
+    if (n.gw4 && !reV4.test(n.gw4.trim())) err(`${who}: invalid IPv4 gateway.`);
+    if (n.gw6 && !isV6(n.gw6.trim())) err(`${who}: invalid IPv6 gateway.`);
+    dns.forEach(x => { if (!reV4.test(x) && !isV6(x)) err(`${who}: invalid DNS server: ${x}`); });
+    if (n.gw4 && !addrs.some(x => reV4.test(x.split("/")[0]))) warn(`${who}: IPv4 gateway without a static IPv4 address (IPv4 via DHCP).`);
+    if (n.gw6 && !addrs.some(x => isV6(x.split("/")[0]))) warn(`${who}: IPv6 gateway without a static IPv6 address.`);
+    let y = `  nic${i}:\n    match:\n      macaddress: ${yq(mac)}\n`;
+    if (addrs.length) y += `    addresses: [${addrs.map(yq).join(", ")}]\n`;
+    const routes = [];
+    if (n.gw4) routes.push(`      - to: "0.0.0.0/0"\n        via: ${yq(n.gw4.trim())}\n`);
+    if (n.gw6) routes.push(`      - to: "::/0"\n        via: ${yq(n.gw6.trim())}\n`);
+    if (routes.length) y += `    routes:\n${routes.join("")}`;
+    if (dns.length) y += `    nameservers:\n      addresses: [${dns.map(yq).join(", ")}]\n`;
+    nicYaml.push(y);
+  });
+  const macs = s.nics.map(n => normMac(n.mac)); if (new Set(macs).size !== macs.length) err("Two network adapters have the same MAC address.");
+  const networkYaml = nicYaml.length ? `version: 2\nethernets:\n${nicYaml.join("")}` : "";
+
+  /* ---- files ---- */
+  const json = JSON.stringify(a, null, 2);
+  const tzLine = s.timezone ? `timezone: ${s.timezone}\n` : "";
+  const userData = `#cloud-config\n${tzLine}write_files:\n  - path: /opt/veeam/hostmanager/veeamhostmanager-init.cfg\n    permissions: '0600'\n    content: |\n${json.split("\n").map(l => "      " + l).join("\n")}\n`;
+  let metaData = `instance-id: ${yq(s.instanceId.trim())}\n` + (s.hostname ? `local-hostname: ${s.hostname.trim()}\n` : "");
+  const auto = { install_mode: s.installMode };
+  if (isVia && s.singleDisk) auto.is_singledisk = true;
+  const autoJson = JSON.stringify(auto, null, 2) + "\n";
+
+  const files = [];
+  const isoFiles = [];
+  if (s.delivery === "vsphere") {
+    const metaV = metaData + (networkYaml ? "network:\n" + networkYaml.replace(/^/gm, "  ").replace(/\s+$/, "") + "\n" : "");
+    if (s.includeAuto) { files.push({ name: P.auto, text: autoJson, iso: true }); }
+    files.push({ name: "user-data", text: userData, iso: false });
+    files.push({ name: "meta-data", text: metaV, iso: false });
+    const ud64 = bytesToB64(utf8(userData)), md64 = bytesToB64(utf8(metaV));
+    const vmName = s.hostname ? s.hostname.split(".")[0] : "VM-NAME";
+    const ps = `# PowerCLI – VM advanced settings (run with the VM powered off)\n$vm = Get-VM -Name '${vmName}'\n` +
+      [["guestinfo.userdata", ud64], ["guestinfo.userdata.encoding", "base64"], ["guestinfo.metadata", md64], ["guestinfo.metadata.encoding", "base64"]]
+        .map(([k, v]) => `New-AdvancedSetting -Entity $vm -Name '${k}' -Value '${v}' -Confirm:$false -Force`).join("\n") +
+      `\n\n# After the initial configuration: power off the VM and clear the four guestinfo.* parameters\n` +
+      `# Get-AdvancedSetting -Entity $vm -Name 'guestinfo.*data*' | Set-AdvancedSetting -Value '' -Confirm:$false\n`;
+    const govc = `#!/bin/sh\n# govc – VM advanced settings (run with the VM powered off; requires GOVC_URL etc.)\n` +
+      `govc vm.change -vm '${vmName}' \\\n  -e guestinfo.userdata='${ud64}' \\\n  -e guestinfo.userdata.encoding=base64 \\\n  -e guestinfo.metadata='${md64}' \\\n  -e guestinfo.metadata.encoding=base64\n` +
+      `\n# Cleanup after the initial configuration:\n# govc vm.change -vm '${vmName}' -e guestinfo.userdata= -e guestinfo.userdata.encoding= -e guestinfo.metadata= -e guestinfo.metadata.encoding=\n`;
+    const params = `# Parameters to add in vSphere Client > Edit Settings > Advanced Parameters (Name = Value)\n\n` +
+      `guestinfo.userdata = ${ud64}\n\nguestinfo.userdata.encoding = base64\n\nguestinfo.metadata = ${md64}\n\nguestinfo.metadata.encoding = base64\n`;
+    files.push({ name: "guestinfo.userdata.base64.txt", text: ud64, iso: false, extra: true, b64: true });
+    files.push({ name: "guestinfo.metadata.base64.txt", text: md64, iso: false, extra: true, b64: true });
+    files.push({ name: "guestinfo-parameters.txt", text: params, iso: false, extra: true });
+    files.push({ name: "guestinfo-powercli.ps1", text: ps, iso: false, extra: true });
+    files.push({ name: "guestinfo-govc.sh", text: govc, iso: false, extra: true });
+    if (!s.includeAuto) warn("vSphere guestinfo without the autoinstall file: fine only for the OVA or to repeat the initial configuration.");
+  } else {
+    if (s.includeAuto) files.push({ name: P.auto, text: autoJson, iso: true });
+    files.push({ name: "user-data", text: userData, iso: true });
+    files.push({ name: "meta-data", text: metaData, iso: true });
+    if (networkYaml) files.push({ name: "network-config", text: networkYaml, iso: true });
+  }
+  const isoList = files.filter(f => f.iso).map(f => f.name);
+  if (isoList.length) {
+    files.push({ name: "build-iso.sh", extra: true, iso: false,
+      text: `#!/bin/sh\n# Creates seed.iso with the cidata label (Linux / WSL, requires xorriso)\nxorriso -as mkisofs -output seed.iso -volid cidata -joliet -rock ${isoList.join(" ")}\n` });
+  }
+  if (s.product === "vsa" && s.installMode === "install" && s.includeAuto) { /* nothing */ }
+  if (!s.so.enabled) warn("Security Officer disabled: some protected operations will not have four-eyes approval.");
+  if (s.delivery === "usb" && s.includeAuto) warn("USB: every boot from the installation media with the CIDATA drive attached reinstalls without confirmation. Unplug it after the installation.");
+  return { files, E, W, answer: a };
+}
+
+/* =====================================================================
+   Output panel
+   ===================================================================== */
+let current = null, lastBuild = null;
+function renderOutput() {
+  let b;
+  try { b = build(); } catch (e) { b = { files: [], E: ["Internal error: " + e.message], W: [] }; }
+  lastBuild = b;
+  refreshQr();
+  const iss = document.getElementById("issues");
+  iss.innerHTML = b.E.map(m => `<li class="err">✖ ${esc(m)}</li>`).join("") + b.W.map(m => `<li class="warn">⚠ ${esc(m)}</li>`).join("") ||
+    `<li class="ok">✔ No issues found.</li>`;
+  if (!b.files.find(f => f.name === current)) current = b.files[0]?.name;
+  document.getElementById("tabs").innerHTML = b.files.map(f => `<button type="button" data-tab="${esc(f.name)}" class="${f.name === current ? "on" : ""}">${esc(f.name)}</button>`).join("");
+  const f = b.files.find(x => x.name === current);
+  document.getElementById("code").textContent = f ? f.text : "";
+  const s = state;
+  document.getElementById("fileHint").innerHTML = f ? (f.iso ? "Included in <code>seed.iso</code> and in the ZIP." : f.b64 ? "Base64 value to paste into the matching guestinfo parameter (included in the ZIP)." : f.extra ? "Helper file (ZIP only)." : "Not part of the ISO: put it in the guestinfo parameters (see <code>guestinfo-powercli.ps1</code>).") : "";
+  document.getElementById("btnIso").disabled = !b.files.some(x => x.iso);
+  document.getElementById("btnIso").textContent = (s.delivery === "usb" ? "Download seed.iso (optional)" : "Download seed.iso") + (inArtifact ? " as .zip" : "");
+  document.getElementById("steps").innerHTML = stepsHtml(b);
+}
+function stepsHtml(b) {
+  const s = state, P = PRODUCTS[s.product];
+  const vm = `<li>Create the VM with <b>UEFI</b> firmware and <b>2 CD/DVD drives</b> (for a static IP, note the adapter MAC address, ideally a static one).</li>`;
+  if (s.delivery === "iso") return `<ol>${vm}
+    <li>Download <code>seed.iso</code> (<code>CIDATA</code> label, ISO9660 + Joliet). Alternatively, use <code>build-iso.sh</code> with xorriso.</li>
+    <li>Mount the ${P.label.includes("Infrastructure") ? "Veeam Infrastructure Appliance" : "Veeam Software Appliance"} ISO on the first CD/DVD drive (boot) and <code>seed.iso</code> on the second.</li>
+    <li>Power on the VM: ${s.includeAuto ? "the installation starts by itself, with no boot menu and no confirmation before erasing the disks" : "the appliance applies the initial configuration"}.</li>
+    <li>When finished, unmount both ISOs and delete <code>seed.iso</code> (it contains credentials).</li></ol>`;
+  if (s.delivery === "usb") return `<ol><li>Physical server in <b>UEFI</b> mode.</li>
+    <li>Write the appliance ISO to a USB drive with Rufus in <b>DD Image</b> mode.</li>
+    <li>Format a second USB drive as <b>FAT32</b> with the <code>CIDATA</code> label and copy these files from the ZIP to its root: ${b.files.filter(f => f.iso).map(f => `<code>${f.name}</code>`).join(", ")} (no added extensions, UTF-8, LF line endings).</li>
+    <li>Boot from the bootable drive with both drives attached.</li>
+    <li>When finished, unplug the drives and delete the files from the CIDATA drive.</li></ol>`;
+  return `<ol>${vm}
+    <li>${s.includeAuto ? `Mount the appliance ISO and <code>seed.iso</code> (it contains only <code>${P.auto}</code>).` : "No ISO is needed for the OVA."}</li>
+    <li>Run <code>guestinfo-powercli.ps1</code> or <code>guestinfo-govc.sh</code>, or add manually in <i>Edit Settings → Advanced Parameters</i> (values in <code>guestinfo-parameters.txt</code> and in the <code>*.base64.txt</code> files) the <code>guestinfo.userdata</code> and <code>guestinfo.metadata</code> parameters and their <code>.encoding = base64</code>. The static network settings are inside <code>meta-data</code> under <code>network:</code>.</li>
+    <li>Power on the VM.</li>
+    <li>When finished, power off the VM and clear the four <code>guestinfo.*</code> parameters.</li></ol>`;
+}
+
+/* =====================================================================
+   Events
+   ===================================================================== */
+let timer = null;
+const schedule = () => { clearTimeout(timer); timer = setTimeout(renderOutput, 250); };
+const formEl = document.getElementById("form");
+
+formEl.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.path && t.type !== "radio" && t.type !== "checkbox" && t.tagName !== "SELECT") {
+    let v = t.value;
+    if (t.type === "number") v = v === "" ? "" : Number(v);
+    if (/\.mfaKey$/.test(t.dataset.path)) { v = v.toUpperCase().replace(/\s/g, ""); }
+    setPath(state, t.dataset.path, v);
+    if (/\.password$/.test(t.dataset.path)) updateMeter(t.dataset.path.replace(/\.password$/, ""));
+    schedule();
+  }
+});
+formEl.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.dataset.list) {
+    const arr = getPath(state, t.dataset.list);
+    if (t.checked) { if (!arr.includes(t.value)) arr.push(t.value); } else arr.splice(arr.indexOf(t.value), 1);
+    schedule(); return;
+  }
+  if (t.dataset.file) {
+    const f = t.files[0]; if (!f) return;
+    const buf = new Uint8Array(await f.arrayBuffer());
+    setPath(state, t.dataset.file, bytesToB64(buf)); setPath(state, t.dataset.filename, f.name);
+    renderForm(); schedule(); return;
+  }
+  if (!t.dataset.path) return;
+  if (t.type === "checkbox") setPath(state, t.dataset.path, t.checked);
+  else if (t.type === "radio" || t.tagName === "SELECT") setPath(state, t.dataset.path, t.value);
+  else return; // text inputs handled on input
+  onStructural(t.dataset.path);
+  if (t.dataset.rerender !== undefined) renderForm();
+  schedule();
+});
+function onStructural(path) {
+  if (path === "product") {
+    const insts = Object.values(PRODUCTS).map(p => p.inst);
+    if (!state.instanceId || insts.includes(state.instanceId)) state.instanceId = PRODUCTS[state.product].inst;
+    if (state.product !== "via") state.singleDisk = false;
+  }
+  const m = path.match(/^users\.(\d+)\.role$/);
+  if (m) {
+    const u = state.users[+m[1]];
+    if (u.role === "Service Account") u.temp = false;
+    if (u.role === "Security Officer") u.mfa = true;
+    if (u.role !== "Host Administrator") u.apiKeys = [];
+    u.vbrRoles = u.role === "Host Administrator" ? u.vbrRoles.filter(r => r === "Backup Administrator") : u.vbrRoles;
+  }
+}
+function updateMeter(base) {
+  const span = formEl.querySelector(`[data-meter="${base}"]`); if (!span) return;
+  const pw = getPath(state, base + ".password") || "";
+  if (!pw) span.innerHTML = "";
+  else if (isCryptHash(pw)) span.innerHTML = `<div class="pwmeter ok">crypt(3) hash pasted: it will be used as is.</div>`;
+  else { const is = pwIssues(pw); span.innerHTML = is.length ? `<div class="pwmeter bad">Missing: ${is.join(", ")}</div>` : `<div class="pwmeter ok">Complexity requirements met</div>`; }
+  const hashBox = formEl.querySelector(`[data-path="${base}.hash"]`); if (hashBox) hashBox.disabled = isCryptHash(pw);
+}
+formEl.addEventListener("click", e => {
+  const b = e.target.closest("button[data-action]"); if (!b) return;
+  const a = b.dataset.action, i = +b.dataset.i, j = +b.dataset.j, tgt = b.dataset.target;
+  const setAndShow = v => { setPath(state, tgt, v); const el = formEl.querySelector(`[data-path="${tgt}"]`); if (el) el.value = v; };
+  switch (a) {
+    case "genpw": { const p = genPassword(); setAndShow(p); const el = formEl.querySelector(`[data-path="${tgt}"]`); el.type = "text"; updateMeter(tgt.replace(/\.password$/, "")); break; }
+    case "showpw": { const el = formEl.querySelector(`[data-path="${tgt}"]`); el.type = el.type === "password" ? "text" : "password"; return; }
+    case "genmfa": setAndShow(genMfa()); renderForm(); break;
+    case "copyuri": { const u = otpUri(tgt).uri; navigator.clipboard.writeText(u).then(() => { b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy URI", 1500); }, () => toast("Copy not allowed: select the URI and press Ctrl+C.", true)); return; }
+    case "gentoken": setAndShow(genToken()); break;
+    case "genkey": setAndShow(genApiKey()); break;
+    case "addnic": state.nics.push(newNic()); renderForm(); break;
+    case "delnic": state.nics.splice(i, 1); renderForm(); break;
+    case "adduser": state.users.push(newUser()); renderForm(); break;
+    case "deluser": state.users.splice(i, 1); renderForm(); break;
+    case "addkey": state.users[i].apiKeys.push(newKey()); renderForm(); break;
+    case "delkey": state.users[i].apiKeys.splice(j, 1); renderForm(); break;
+    case "dellic": state.license = { b64: "", name: "" }; renderForm(); break;
+  }
+  schedule();
+});
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return; current = b.dataset.tab; renderOutput();
+});
+
+/* downloads: claude.ai artifact capability when available, plain <a download> otherwise */
+let dlCap = null, inArtifact = false;
+try { if (window.claude && typeof window.claude.use === "function") { inArtifact = true; window.claude.use("downloads").then(d => { dlCap = d; }).catch(() => {}); } } catch {}
+const DL_OK = /\.(json|txt|zip)$/i;
+function toast(msg, isErr) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", 4000);
+}
+async function download(name, data, type = "application/octet-stream") {
+  if (inArtifact) {
+    if (!dlCap) { toast("Download is not available in this view: use “Copy” or open the page in a browser.", true); return; }
+    let fname = name, payload = data;
+    if (!DL_OK.test(name)) { fname = name.replace(/\.[^.]*$/, "") + ".zip"; payload = makeZip([{ name, data }]); }
+    try { await dlCap.save({ filename: fname, data: new Blob([payload]) }); if (fname !== name) toast(`Downloaded as ${fname} (contains ${name}).`); }
+    catch (e) { if (e && e.code !== "declined") toast("Download failed: " + (e.message || e.code), true); }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+/* in-page dialog (confirm/alert are blocked inside the artifact frame) */
+function ask(msg, ok = "OK", cancel = "Cancel") {
+  return new Promise(res => {
+    const d = document.getElementById("dlg");
+    document.getElementById("dlgMsg").textContent = msg;
+    const bOk = document.getElementById("dlgOk"), bNo = document.getElementById("dlgNo");
+    bOk.textContent = ok; bNo.textContent = cancel; bNo.classList.toggle("hidden", !cancel);
+    const done = v => { d.close(); bOk.onclick = bNo.onclick = null; d.oncancel = null; res(v); };
+    bOk.onclick = () => done(true); bNo.onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+const okToExport = async () => !lastBuild.E.length || ask(`There are ${lastBuild.E.length} validation errors: the appliance may reject the file. Download anyway?`, "Download anyway");
+document.getElementById("btnIso").onclick = async () => {
+  renderOutput(); if (!await okToExport()) return;
+  const iso = makeIso(lastBuild.files.filter(f => f.iso).map(f => ({ name: f.name, data: utf8(f.text) })));
+  download("seed.iso", iso, "application/x-iso9660-image");
+};
+document.getElementById("btnZip").onclick = async () => {
+  renderOutput(); if (!await okToExport()) return;
+  const fs = lastBuild.files.map(f => ({ name: f.name, data: utf8(f.text) }));
+  const isoF = lastBuild.files.filter(f => f.iso);
+  if (isoF.length && state.delivery !== "usb") fs.push({ name: "seed.iso", data: makeIso(isoF.map(f => ({ name: f.name, data: utf8(f.text) }))) });
+  fs.push({ name: "README.txt", data: utf8(document.getElementById("steps").innerText.replace(/\r?\n/g, "\n") + "\n") });
+  download(`${state.instanceId || "veeam"}-cidata.zip`, makeZip(fs), "application/zip");
+};
+document.getElementById("btnCopy").onclick = async () => {
+  const f = lastBuild.files.find(x => x.name === current); if (!f) return;
+  const b = document.getElementById("btnCopy");
+  try { await navigator.clipboard.writeText(f.text); b.textContent = "Copied ✓"; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById("code")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected: press Ctrl+C"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+};
+document.getElementById("btnDlOne").onclick = () => { const f = lastBuild.files.find(x => x.name === current); if (f) download(f.name, utf8(f.text)); };
+
+/* profile export / import */
+const SECRET_KEYS = ["password", "mfaKey", "token", "otp", "krb", "b64", "value"];
+document.getElementById("btnExport").onclick = async () => {
+  const withSecrets = await ask("Include passwords, MFA keys, tokens, API keys and the license in the profile? If yes, store the file securely.", "Yes, include secrets", "No, structure only");
+  const clone = JSON.parse(JSON.stringify(state));
+  if (!withSecrets) (function strip(o) { for (const k in o) { if (SECRET_KEYS.includes(k) && typeof o[k] === "string") o[k] = ""; else if (o[k] && typeof o[k] === "object") strip(o[k]); } })(clone);
+  download(`${state.instanceId || "veeam"}-profile.json`, utf8(JSON.stringify({ generator: "veeam-unattended-v13", version: 1, state: clone }, null, 2)), "application/json");
+};
+document.getElementById("btnImport").onclick = () => document.getElementById("fileImport").click();
+document.getElementById("fileImport").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const def = defaultState();
+    state = Object.assign(def, j.state || j);
+    for (const k of ["admin", "so", "ntp", "domain", "ha", "ext", "license"]) state[k] = Object.assign(defaultState()[k], state[k]);
+    state.users = (state.users || []).map(u => Object.assign(newUser(), u, { apiKeys: (u.apiKeys || []).map(k => Object.assign(newKey(), k)) }));
+    state.nics = (state.nics || []).map(n => Object.assign(newNic(), n));
+    renderForm(); renderOutput(); toast("Profile imported.");
+  } catch (err) { ask("Invalid profile: " + err.message, "OK", ""); }
+  e.target.value = "";
+};
+document.getElementById("btnReset").onclick = async () => { if (await ask("Clear all entered data?", "Clear")) { state = defaultState(); hashCache.clear(); renderForm(); renderOutput(); } };
+
+/* =====================================================================
+   Self-test (index.html?selftest)
+   ===================================================================== */
+function selfTest() {
+  const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  const r = [];
+  r.push(["sha512(abc)", hex(SHA512.hash(utf8("abc"))) === "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"]);
+  r.push(["sha512(empty)", hex(SHA512.hash(new Uint8Array(0))).startsWith("cf83e1357eefb8bdf1542850d66d8007")]);
+  r.push(["sha512(200 bytes)", hex(SHA512.hash(new Uint8Array(200).fill(97)))]);
+  r.push(["crypt vector", sha512crypt("Hello world!", "saltstring") === "$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1"]);
+  r.push(["crypt long", sha512crypt("Ex@mp13C0mpl3xP@ssw0rd-very-long-password-that-is-more-than-sixty-four-bytes-long!!", "abcdefgh")]);
+  r.push(["crc32", crc32(utf8("123456789")).toString(16) === "cbf43926"]);
+  state.admin.password = "Ex@mp13C0mpl3xP@ssw0rd"; state.hostname = "vsa-01.lab.local";
+  state.nics.push({ mac: "00-50-56-00-00-01", addresses: "192.168.10.10/24, 2001:db8::10/64", gw4: "192.168.10.1", gw6: "2001:db8::1", dns: "192.168.10.53" });
+  if (location.search.includes("vsphere")) state.delivery = "vsphere";
+  state.admin.mfaKey = "JVDECICTMVRXEZLU"; renderForm();
+  const b = build();
+  r.push(["files", b.files.map(f => f.name).join(", ")]);
+  const ud = b.files.find(f => f.name === "guestinfo.userdata.base64.txt");
+  if (ud) r.push(["b64 roundtrip", new TextDecoder().decode(Uint8Array.from(atob(ud.text), c => c.charCodeAt(0))) === b.files.find(f => f.name === "user-data").text]);
+  r.push(["errors", JSON.stringify(b.E)]);
+  const iso = makeIso(b.files.filter(f => f.iso).map(f => ({ name: f.name, data: utf8(f.text) })));
+  const pre = document.createElement("pre"); pre.id = "selftest";
+  pre.textContent = r.map(([k, v]) => k + ": " + v).join("\n") + "\nISO:" + bytesToB64(iso) + "\nZIP:" + bytesToB64(makeZip(b.files.map(f => ({ name: f.name, data: utf8(f.text) })))) + "\nEND";
+  document.body.appendChild(pre);
+}
+
+renderForm(); renderOutput();
+if (location.search.includes("selftest")) selfTest();
+</script>
+</body>
+</html>
