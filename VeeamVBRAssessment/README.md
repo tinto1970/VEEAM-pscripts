@@ -86,6 +86,43 @@ Weighted score from 0 to 100 over the evaluated checks: Pass = full credit, Warn
 weights are Critical 10, High 6, Medium 3 and Low 1. Info, N/A and Error results are not scored. Grades: A ≥ 90,
 B ≥ 75, C ≥ 60, D ≥ 40, E < 40.
 
+## Word report template
+
+`templates\VBR-Assessment-Template_IT.docx` and `templates\VBR-Assessment-Template_EN.docx` are the skeleton of the
+consultant's deliverable: the written assessment document that goes to the customer together with (or instead of) the
+HTML report. The structure follows the Veeam best practice guides, so every rating is backed by Veeam's own guidance:
+
+| Chapter | Veeam guide section |
+|---|---|
+| Requirements and SLAs | [bp.veeam.com/vbr](https://bp.veeam.com/vbr) – Assess (data gathering, SLA definition) |
+| Production environment, Veeam infrastructure | Design and Build (backup server, database, proxy and repository sizing) |
+| Operations | Operate (job methods, guest processing, backup copy, replication, SureBackup) |
+| Security | [bp.veeam.com/security](https://bp.veeam.com/security) – System Resilience, Least Privilege Access, Assume Breach, Proactive Validation |
+| Remediation plan, roadmap, reference architecture, conclusions | — |
+
+Each assessment area contains:
+
+* a **Veeam guideline** box summarising the best practice, with links to the guide pages;
+* a **Current state** placeholder (yellow `[...]` text) and, where useful, a data table to fill in;
+* a **rating** drop-down (Good / Attention / Risk / N/A), the recommendation and the IDs of the related automated
+  checks of this tool (Pass / Warning / Fail map to Good / Attention / Risk).
+
+Appendix B maps every rule ID and Security & Compliance Analyzer code to the document section where it is discussed,
+so the findings of the HTML report or `Findings.csv` can be carried into the document quickly. Consultant notes
+(orange boxes) explain how to use the template and must be deleted before delivery; press F9 to update the table of
+contents.
+
+The `.docx` files are generated, so do not edit them by hand. To change the content, edit
+`templates\TemplateContent.psd1` (bilingual text, `[[placeholder]]` and `**bold**` markup) and rebuild:
+
+```powershell
+pwsh .\templates\New-VBRAssessmentTemplate.ps1            # both languages
+pwsh .\templates\New-VBRAssessmentTemplate.ps1 -Language it
+```
+
+The generator needs no Office installation. It warns if a rule in `config\RuleCatalog.psd1` is not referenced by any
+template section.
+
 ## What it does (and does not) do
 
 * **Read-only**. It changes no Veeam or Windows setting.
@@ -209,6 +246,9 @@ src/Report.ps1                  self-contained HTML report
 config/RuleCatalog.psd1         rule metadata: category, severity, reference, EN/IT title, risk, recommendation
 config/SecurityAnalyzerMap.psd1 Security & Compliance Analyzer check -> code, EN/IT text, covering rule
 config/Strings.psd1             report UI strings EN/IT
+templates/TemplateContent.psd1  Word template content EN/IT (aligned with bp.veeam.com)
+templates/New-VBRAssessmentTemplate.ps1  builds the .docx templates (no Office needed)
+templates/*.docx                generated Word templates
 ```
 
 ### Adding a check
@@ -220,6 +260,8 @@ config/Strings.psd1             report UI strings EN/IT
 3. Add a `Test-Rule '<ID>' { ... }` block in `Rules.ps1`. It must return `New-Result <Status> <Evidence>`, optionally
    with `-Affected` and `-Severity`. Use `-RequiresHost` for OS checks.
 4. Test offline against an existing `RawData.json` with `-FromJson`.
+5. Add the ID to the `Rules` of the matching section in `templates/TemplateContent.psd1` and rebuild the Word
+   templates.
 
 Rules only read the collected data, so they can be developed and tested without access to a VBR server.
 
